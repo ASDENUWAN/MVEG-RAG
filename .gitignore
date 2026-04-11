@@ -40,7 +40,7 @@ raw/
 # Extracted text + chunks + indexes (generated)
 processed/
 chunks/
-index/
+
 
 # If you want to keep folder structure only, add empty .gitkeep files
 # and remove these ignores for folders you want tracked.
