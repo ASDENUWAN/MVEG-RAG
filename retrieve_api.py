@@ -11,10 +11,10 @@ app = Flask(__name__)
 INDEX_DIR = Path("./index")
 MODEL_NAME = os.getenv("EMBED_MODEL_NAME", "BAAI/bge-small-en-v1.5")
 
+# global single model
 print(f"Loading embedding model: {MODEL_NAME}")
 model = SentenceTransformer(MODEL_NAME)
 
-# Cache indexes in memory only after first use
 INDEX_CACHE = {}
 META_CACHE = {}
 
@@ -36,7 +36,7 @@ def load_module(module: str):
     if not idx_path.exists() or not meta_path.exists():
         return None, None
 
-    print(f"Loading FAISS index for module: {module}")
+    print(f"Loading FAISS for module: {module}")
     index = faiss.read_index(str(idx_path))
     metadata = json.loads(meta_path.read_text(encoding="utf-8"))
 
@@ -63,12 +63,13 @@ def retrieve():
     if not query:
         return jsonify({"error": "query required"}), 400
 
-    # Prefer single-module retrieval for speed
+    # keep retrieval narrow for speed
     if module.upper() == "ALL":
         modules = available_modules()
     else:
         modules = [module]
 
+    # embedding once
     q_emb = model.encode([query], normalize_embeddings=True)
     q_emb = np.array(q_emb, dtype=np.float32)
 
@@ -96,7 +97,6 @@ def retrieve():
             })
 
     all_results.sort(key=lambda x: x["score"], reverse=True)
-
     return jsonify(all_results[:top_k])
 
 if __name__ == "__main__":
