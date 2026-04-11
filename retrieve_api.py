@@ -10,14 +10,18 @@ app = Flask(__name__)
 
 INDEX_DIR = Path("./index")
 MODEL_NAME = os.getenv("EMBED_MODEL_NAME", "BAAI/bge-small-en-v1.5")
-PRELOAD_ALL = os.getenv("PRELOAD_ALL_MODULES", "false").lower() == "true"
 
 print(f"Loading embedding model: {MODEL_NAME}")
 model = SentenceTransformer(MODEL_NAME)
 
-# Cache indexes in memory for speed
+# Cache indexes in memory only after first use
 INDEX_CACHE = {}
 META_CACHE = {}
+
+def available_modules():
+    if not INDEX_DIR.exists():
+        return []
+    return [p.name for p in INDEX_DIR.iterdir() if p.is_dir()]
 
 def load_module(module: str):
     module = module.strip()
@@ -32,26 +36,13 @@ def load_module(module: str):
     if not idx_path.exists() or not meta_path.exists():
         return None, None
 
-    print(f"Loading module index into memory: {module}")
+    print(f"Loading FAISS index for module: {module}")
     index = faiss.read_index(str(idx_path))
     metadata = json.loads(meta_path.read_text(encoding="utf-8"))
 
     INDEX_CACHE[module] = index
     META_CACHE[module] = metadata
     return index, metadata
-
-def available_modules():
-    if not INDEX_DIR.exists():
-        return []
-    return [p.name for p in INDEX_DIR.iterdir() if p.is_dir()]
-
-def preload_modules():
-    mods = available_modules()
-    print(f"Available modules: {mods}")
-    if PRELOAD_ALL:
-        for mod in mods:
-            load_module(mod)
-        print(f"Preloaded {len(INDEX_CACHE)} module indexes into memory.")
 
 @app.route("/health", methods=["GET"])
 def health():
@@ -72,7 +63,7 @@ def retrieve():
     if not query:
         return jsonify({"error": "query required"}), 400
 
-    modules = []
+    # Prefer single-module retrieval for speed
     if module.upper() == "ALL":
         modules = available_modules()
     else:
@@ -109,6 +100,5 @@ def retrieve():
     return jsonify(all_results[:top_k])
 
 if __name__ == "__main__":
-    preload_modules()
     port = int(os.getenv("PORT", 8001))
     app.run(host="0.0.0.0", port=port)
