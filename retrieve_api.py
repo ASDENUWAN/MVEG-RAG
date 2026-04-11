@@ -1,3 +1,8 @@
+import utils.net
+import utils.clients
+import utils.http_session
+import utils.transport
+import utils.session
 from flask import Flask, request, jsonify
 from pathlib import Path
 import os
@@ -9,7 +14,7 @@ from sentence_transformers import SentenceTransformer
 app = Flask(__name__)
 
 INDEX_DIR = Path("./index")
-MODEL_NAME = os.getenv("EMBED_MODEL_NAME", "BAAI/bge-small-en-v1.5")
+MODEL_NAME = os.getenv("EMBED_MODEL_NAME", "sentence-transformers/all-MiniLM-L6-v2")
 
 # global single model
 print(f"Loading embedding model: {MODEL_NAME}")

@@ -19,14 +19,11 @@ build/
 # =========================
 .DS_Store
 Thumbs.db
-.vscode/
 .idea/
 
 # =========================
 # Secrets / Env
 # =========================
-.env
-.env.*
 *.key
 *.pem
 
@@ -57,3 +54,5 @@ chunks/
 .cache/
 huggingface/
 transformers/
+config.bat
+node_modules
